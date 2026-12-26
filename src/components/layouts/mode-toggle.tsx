@@ -7,7 +7,7 @@ import { Button } from "../ui/button"
     DropdownMenuItem,
     DropdownMenuTrigger,
     } from "../ui/dropdown-menu"
-    import { useTheme } from "../../Context/theme-provider"
+        import { useTheme } from "../../hooks/useTheme"
 
     export function ModeToggle() {
     const { setTheme } = useTheme()

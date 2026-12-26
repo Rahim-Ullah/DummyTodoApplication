@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { useState } from "react"
 import { cn } from "../../lib/utils"
 import { Button } from "../ui/button"
 import { useForm} from "react-hook-form";
@@ -18,6 +19,7 @@ import {
 import { Input } from "../ui/input"
 import type { LoginPayLoad } from "../../types/auth.types";
 import { useAuth } from "../../hooks/useAuth";
+import { getAuthErrorMessage } from "../../apis/auth-error"
 
 
 export function LoginForm({
@@ -28,33 +30,25 @@ export function LoginForm({
   const {
       register,
       handleSubmit,
-      formState: { errors },
+      formState: { errors, isSubmitting },
     } = useForm<LoginPayLoad>({
     });
 
-    const Token_Key = "token"
+    const { login, loading } = useAuth()
+    const navigate = useNavigate()
+    const location = useLocation()
+    const [serverError, setServerError] = useState("")
+    const notice = (location.state as { notice?: string } | null)?.notice
 
-        const {login} =useAuth()
-            
-        const navigate = useNavigate()
-
-        const onSubmit= async (data: LoginPayLoad) => {
-          const response = await login(data)
-
-          if(Token_Key != null)
-          {
-            navigate("/login")
-          }
-          if(response?.statusCode === 200 || response?.success)
-          {
-            navigate("/dashboard")
-          }
-          if(response?.data?.accessToken)
-          {
-             localStorage.setItem(`${Token_Key}`, response.data.accessToken)
-            navigate("/dashboard")
-          }
-        }
+    const onSubmit = async (data: LoginPayLoad) => {
+      setServerError("")
+      try {
+        await login(data)
+        navigate("/dashboard", { replace: true })
+      } catch (error) {
+        setServerError(getAuthErrorMessage(error, "Could not sign in. Please try again."))
+      }
+    }
     
   
   return (
@@ -68,12 +62,15 @@ Enter your email below to Login your account
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)}>
+            {notice && <p role="status" className="mb-4 text-sm text-green-600">{notice}</p>}
+            {serverError && <p role="alert" className="mb-4 text-sm text-destructive">{serverError}</p>}
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="email">Email</FieldLabel>
                 <Input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="m@example.com"
                   {...register("email", {
                     required: "Email is required",
@@ -93,7 +90,12 @@ Enter your email below to Login your account
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Password</FieldLabel>
                 </div>
-                <Input id="password" type="password" {...register("password", { required: "Password is required" })} />
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  {...register("password", { required: "Password is required" })}
+                />
                 {errors.password && (
                   <span className="text-xs text-destructive">
                     {errors.password.message}
@@ -101,7 +103,9 @@ Enter your email below to Login your account
                 )}
               </Field>
               <Field>
-                <Button type="submit">Login</Button>
+                <Button type="submit" disabled={loading || isSubmitting}>
+                  {loading ? "Signing in..." : "Login"}
+                </Button>
                 <FieldDescription className="text-center">
                   Don&apos;t have an account? <Link to="/signup">Sign up</Link>
                 </FieldDescription>
@@ -110,10 +114,6 @@ Enter your email below to Login your account
           </form>
         </CardContent>
       </Card>
-      <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
-      </FieldDescription>
     </div>
   )
 }

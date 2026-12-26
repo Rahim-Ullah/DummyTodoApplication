@@ -1,77 +1,61 @@
-# React + TypeScript + Vite
+# TodoForge
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+TodoForge is a React and TypeScript task-management app with signup, login,
+protected dashboard routing, and account-scoped todo CRUD. Todos are stored in
+the current browser and are not synced to a server or other devices.
 
-Currently, two official plugins are available:
+## Getting started
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requirements: Node.js and npm.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm install
+cp .env.example .env.local
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The app uses Vite. The documented package workflow is npm; the repository also
+contains a pnpm lockfile, so the package-manager choice should be reconciled
+before dependency updates.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Configuration
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | API base URL used by the Axios client | `https://prod-main-api-704464-00tre1p1erm.compute.instacloud-edge.com/api/v1/` |
+
+Create `.env.local` for local overrides. Do not put secrets in `VITE_*`
+variables: Vite exposes them to browser code.
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Type-check and create a production build |
+| `npm run lint` | Run ESLint |
+| `npm run preview` | Preview the production build locally |
+
+There is currently no automated test script.
+
+## Todo storage
+
+Todos are stored in browser local storage under a key derived from the signed-in
+email. This keeps different accounts on the same browser separate, but the data
+is not encrypted and does not sync across devices. The current FreeAPI todo
+endpoints do not associate todos with a user, so TodoForge does not send user
+tasks to those shared endpoints.
+
+## Project layout
+
+- `src/apis/` - HTTP client and API operations
+- `src/components/` - Forms, layout, and UI components
+- `src/hooks/` - React hooks, including authentication
+- `src/pages/` - Route-level pages
+- `src/routes/` - Route guards
+- `src/types/` - Shared TypeScript types
+
+## Delivery flow
+
+See [the project roadmap](./docs/PROJECT_ROADMAP.md) for the staged delivery
+map, dependencies, exit criteria, and the first end-to-end milestone.

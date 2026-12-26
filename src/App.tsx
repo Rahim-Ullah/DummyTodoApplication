@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage"
 import Dashboard  from "./pages/Dashboard"
 import NotFound from "./pages/NotFound"
 import ProtectedRoute from "./routes/ProtectedRoute"
+import { AuthProvider } from "./Context/AuthProvider"
 
 
 
@@ -14,8 +15,8 @@ const App = () => {
   return (
     <>
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-
-      <Routes>
+      <AuthProvider>
+        <Routes>
         
         <Route path="/signup" element={<SignupPage />}/>
         <Route path="/login" element={<LoginPage />}/>
@@ -26,7 +27,8 @@ const App = () => {
             </ProtectedRoute>}
           />
           <Route path="*" element={<NotFound />} />
-      </Routes>
+        </Routes>
+      </AuthProvider>
     </ThemeProvider>
     
     </>

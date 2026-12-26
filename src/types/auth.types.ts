@@ -16,9 +16,12 @@ export type AuthResponse ={
     success : boolean
     message : string
     data ?: {
-        accessToken : string
-        refreshToken : string
-        statusCode : number
+        accessToken?: string
+        refreshToken?: string
+        user?: {
+            username?: string
+            email?: string
+        }
     }
-
+    errors?: Array<Record<string, string>>
 }

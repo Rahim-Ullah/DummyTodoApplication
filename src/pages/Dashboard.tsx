@@ -1,14 +1,16 @@
 
 import Navbar from '../components/layouts/Navbar'
-import {DialogDemo} from '../components/layouts/TodoAdd'
+import { TodoAdd } from '../components/layouts/TodoAdd'
+import { useAuth } from '../hooks/useAuth'
 
 const Dashboard = () => {
+  const { accountKey } = useAuth()
+
   return (
-  <>
-        <div><Navbar /></div>
-        <div className='flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10'><DialogDemo /></div>
-        <div></div>
-  </>
+    <div className="min-h-svh bg-muted">
+      <Navbar />
+      <TodoAdd key={accountKey ?? "no-account"} />
+    </div>
   )
 }
 

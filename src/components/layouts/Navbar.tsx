@@ -4,23 +4,22 @@ import { Button } from '../ui/button'
 import { useAuth } from '../../hooks/useAuth'
 
 const Navbar = () => {
-  const {user,logout} =useAuth()
+  const { user, logout } = useAuth()
+  const userLabel = user?.username || user?.email
+
   return (
-    <div className="bg-background border-b ontainer flex h-16 items-center justify-between px-5 ">
-
-
-          <h1 className="text-xl font-bold px-2 flex items-center gap-2">
-            <GalleryVerticalEnd className="size-6" /> TodoForge
-            </h1>
-        <div className="flex items-center">
-                <ModeToggle/>
-            <Button
-            onClick={logout}
-            variant="destructive" size="lg" className="ml-4">
-              Logout {user?.username}
-            </Button>
-        </div>
-    </div>
+    <header className="flex h-16 w-full items-center justify-between border-b bg-background px-5">
+      <h1 className="flex items-center gap-2 px-2 text-xl font-bold">
+        <GalleryVerticalEnd className="size-6" aria-hidden="true" />
+        TodoForge
+      </h1>
+      <div className="flex items-center">
+        <ModeToggle />
+        <Button onClick={logout} variant="destructive" size="lg" className="ml-4">
+          Sign out{userLabel ? ` ${userLabel}` : ""}
+        </Button>
+      </div>
+    </header>
   )
 }
 
