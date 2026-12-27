@@ -1,13 +1,25 @@
 import type { ReactNode } from "react"
-import { Navigate } from "react-router-dom"
+import { Link, Navigate } from "react-router-dom"
 import { useAuth } from "../hooks/useAuth"
+import { Button } from "../components/ui/button"
 
 type Props = {
   children: ReactNode
 }
 
 export default function ProtectedRoute({ children }: Props) {
-  const { isAuth } = useAuth()
+  const { isAuth, loading, initializationError } = useAuth()
+  if (loading) {
+    return <main className="p-8 text-center" role="status">Restoring your session...</main>
+  }
+  if (initializationError) {
+    return (
+      <main className="mx-auto flex min-h-svh max-w-xl flex-col items-center justify-center gap-4 p-6 text-center">
+        <p role="alert" className="text-sm text-destructive">{initializationError}</p>
+        <Button asChild variant="outline"><Link to="/login">Go to login</Link></Button>
+      </main>
+    )
+  }
   if (!isAuth) {
     return <Navigate to="/login" replace />
   }

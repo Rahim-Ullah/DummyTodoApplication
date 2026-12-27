@@ -9,46 +9,44 @@ contract.
 
 ## Current status
 
-**Active stage: 4 - Dashboard CRUD vertical slice (browser-local).**
+**Active stage: 4 - Dashboard CRUD vertical slice (Supabase).**
 
-- Stage 0 documentation and API configuration are in place. The TypeScript and
-  production build and full lint now pass.
-- Stage 1 signup and login now work, as confirmed by the user. Shared auth
-  state, reactive route protection, and visible form errors are implemented.
-- Stage 2 found that FreeAPI's todo controller uses a shared collection without
-  per-user ownership. The selected approach is browser-local storage scoped by
-  a hash of the signed-in email; it is not encrypted or synced.
-- Stage 3 defines a typed local todo model and validates data restored from
-  browser storage.
-- Stage 4 implements create, list, complete/uncomplete, and confirmed delete.
-  Focused storage checks pass; the browser CRUD smoke test is still pending.
+- Stage 0 documentation and environment configuration are in place. npm is the
+  documented package workflow.
+- Stage 1 now uses Supabase Auth for signup, login, persisted sessions, and
+  logout. Configure a Supabase project and its local environment values before
+  running the authentication smoke test.
+- Stage 2 selected Supabase Postgres. `supabase/schema.sql` defines the todo
+  contract and database-enforced row-level ownership policies.
+- Stage 3 has a typed todo API service that maps the database contract to the
+  UI model.
+- Stage 4 implements remote list, create, complete/uncomplete, and confirmed
+  delete with visible loading and error states.
 
-**Next:** run the todo smoke test below. A user-scoped remote backend can replace
-local storage later if cross-device sync is needed.
+**Next:** configure Supabase, run `supabase/schema.sql`, then complete the
+authentication and remote CRUD smoke tests below. Stage 4 is not verified
+against a live project until those steps pass.
 
 ### Authentication smoke test
 
 1. Start the app with `npm run dev` and open the local URL printed by Vite.
 2. Sign up with a new email, a username of at least three characters, and a
-   password accepted by the API. A successful signup should take you to login
+   password accepted by Supabase Auth. A successful signup should take you to login
    with a confirmation message.
-3. Sign in with those credentials. Confirm the dashboard opens and the browser
-   stores a `token` in local storage.
-4. Refresh the dashboard; it should remain accessible. Log out; it should
-   return to login and remove the token.
+3. Sign in with those credentials and confirm the dashboard opens.
+4. Refresh the dashboard; the Supabase session should be restored. Log out and
+   confirm the protected route redirects to login.
 5. Try an invalid password and a signed-out visit to `/dashboard`. The form
    should show an error, and the protected route should redirect to login.
 
 ### Todo smoke test
 
-1. If the dashboard asks you to sign out and back in, do so once to initialize
-   the local account scope for an existing login.
-2. Create a todo with a title and optional description. Confirm it appears as
+1. Create a todo with a title and optional description. Confirm it appears as
    incomplete, then refresh and confirm it remains.
-3. Complete and uncomplete it; confirm the status persists after refresh.
-4. Delete it, cancel once to verify it remains, then confirm deletion.
-5. Sign out and sign into another account in the same browser; its todo list
-   should be separate. Sign back into the original account to see its list.
+2. Complete and uncomplete it; confirm the status persists after refresh.
+3. Delete it, cancel once to verify it remains, then confirm deletion.
+4. Sign out and sign into another account; its todo list should be separate
+   and the original account's tasks must not be visible or mutable.
 
 ## Delivery flow
 
@@ -58,10 +56,8 @@ flowchart TD
     B --> C[2. Verify todo API contract]
     C --> D{Todo data isolated by user?}
     D -->|Yes| E[3. Remote todo service and typed contract]
-    D -->|No: current choice| F[3. Account-scoped local storage]
-    D -->|Need sync| G[Choose a user-scoped backend]
+    D -->|No| G[Choose a user-scoped backend]
     E --> H[4. Dashboard CRUD vertical slice]
-    F --> H
     G --> C
     H --> I[5. State reliability and UX]
     I --> J[6. Accessibility and responsive polish]
@@ -76,7 +72,7 @@ flowchart TD
 ### 0. Baseline and configuration
 
 - Document the app, setup, commands, architecture, and runtime configuration.
-- Keep API configuration environment-based; never expose secrets in `VITE_*`
+- Keep Supabase configuration environment-based; never expose secrets in `VITE_*`
   variables.
 - Select one package manager and reconcile the existing npm and pnpm lockfiles
   before dependency changes.
@@ -88,10 +84,9 @@ known, reproducible results.
 ### 1. Authentication foundation
 
 - Replace per-component authentication state with one app-level auth provider.
-- Keep token, user, loading, and signed-in state synchronized across login,
+- Keep session, user, loading, and signed-in state synchronized across login,
   signup, logout, and page reload.
-- Attach credentials through the shared API client and handle authentication
-  failures consistently.
+- Use Supabase Auth sessions and handle authentication failures consistently.
 - Make route guards react to auth changes and ensure logout returns to login.
 - Show API and validation errors in the auth forms; prevent duplicate submits.
 
@@ -113,14 +108,12 @@ path.
 
 ### 3. Todo data contract and persistence
 
-- Define the minimum typed todo fields and validate restored browser data.
-- Use account-scoped local storage until a user-scoped remote backend is chosen.
-- If remote sync is added, normalize responses at the API boundary and verify
-  ownership enforcement server-side.
-- Define explicit empty and error behavior for synchronous browser storage.
+- Define the minimum typed todo fields and normalize database responses at the
+  API boundary.
+- Enforce todo ownership with server-side row-level security.
+- Define explicit loading, empty, and error behavior for remote storage.
 
-**Exit:** UI code uses typed storage/service methods and never assumes that
-unowned shared todos belong to the signed-in user.
+**Exit:** UI code uses typed service methods and server-enforced account scope.
 
 ### 4. Dashboard CRUD vertical slice
 
@@ -130,7 +123,8 @@ unowned shared todos belong to the signed-in user.
 - Handle empty, loading, and request-failure states.
 
 **Exit:** A signed-in user can create, view, complete, and delete a persisted
-todo in their browser scope; failures do not silently lose or misrepresent data.
+todo in their server-enforced account scope; failures do not silently lose or
+misrepresent data.
 
 ### 5. State reliability and UX
 
@@ -174,5 +168,5 @@ The first user-visible milestone is one authenticated end-to-end path:
 5. Delete it.
 
 Each operation must stay scoped to the current account and give a visible,
-recoverable error on failure. Editing, advanced filters, and remote sync are
-intentionally deferred until this path is reliable.
+recoverable error on failure. Editing and advanced filters are deferred until
+this path is reliable.

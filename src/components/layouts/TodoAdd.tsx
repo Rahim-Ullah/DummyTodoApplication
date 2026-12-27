@@ -1,5 +1,8 @@
-import { useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Plus, Trash2 } from "lucide-react"
+import { createTodo, deleteTodo, getTodos, setTodoCompletion } from "../../apis/todos"
+import { useAuth } from "../../hooks/useAuth"
+import type { Todo } from "../../types/todo.types"
 import { Button } from "../ui/button"
 import {
   Dialog,
@@ -14,31 +17,18 @@ import {
 import { Field, FieldGroup, FieldLabel } from "../ui/field"
 import { Input } from "../ui/input"
 import { Textarea } from "../ui/textarea"
-import { useAuth } from "../../hooks/useAuth"
-import { readTodos, writeTodos } from "../../lib/todo-storage"
-import type { Todo } from "../../types/todo.types"
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
 }
 
-function getInitialTodos(accountKey: string | null) {
-  if (!accountKey) {
-    return { todos: [] as Todo[], error: "" }
-  }
-
-  try {
-    return { todos: readTodos(accountKey), error: "" }
-  } catch (error) {
-    return { todos: [] as Todo[], error: getErrorMessage(error, "Could not load your todos.") }
-  }
-}
-
 export function TodoAdd() {
-  const { accountKey, logout } = useAuth()
-  const [initialTodos] = useState(() => getInitialTodos(accountKey))
-  const [todos, setTodos] = useState(initialTodos.todos)
-  const [loadError, setLoadError] = useState(initialTodos.error)
+  const { accountKey } = useAuth()
+  const [todos, setTodos] = useState<Todo[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+  const [busyTodoId, setBusyTodoId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState("")
   const [actionError, setActionError] = useState("")
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -46,101 +36,109 @@ export function TodoAdd() {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
 
-  function saveTodos(nextTodos: Todo[]) {
-    if (!accountKey) {
-      setActionError("Sign in again to create account-scoped todo storage.")
-      return false
-    }
-
-    try {
-      writeTodos(accountKey, nextTodos)
-      setTodos(nextTodos)
-      setActionError("")
-      return true
-    } catch (error) {
-      setActionError(getErrorMessage(error, "Could not save your todos."))
-      return false
-    }
-  }
-
-  function retryLoadingTodos() {
+  useEffect(() => {
     if (!accountKey) return
 
+    let active = true
+    void getTodos(accountKey)
+      .then((savedTodos) => {
+        if (active) {
+          setTodos(savedTodos)
+          setLoadError("")
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadError(getErrorMessage(error, "Could not load your todos."))
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [accountKey])
+
+  const loadTodos = useCallback(async () => {
+    if (!accountKey) return
+
+    setIsLoading(true)
+    setLoadError("")
     try {
-      setTodos(readTodos(accountKey))
-      setLoadError("")
-      setActionError("")
+      setTodos(await getTodos(accountKey))
     } catch (error) {
       setLoadError(getErrorMessage(error, "Could not load your todos."))
+    } finally {
+      setIsLoading(false)
     }
-  }
+  }, [accountKey])
 
-  function handleCreate(event: FormEvent<HTMLFormElement>) {
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!accountKey) {
+      setActionError("Your session has expired. Sign in again to manage todos.")
+      return
+    }
     const trimmedTitle = title.trim()
     if (!trimmedTitle) {
       setActionError("Enter a title before creating a todo.")
       return
     }
 
-    let id: string
+    setIsSaving(true)
+    setActionError("")
     try {
-      id = crypto.randomUUID()
-    } catch (error) {
-      setActionError(getErrorMessage(error, "This browser cannot create a secure todo ID."))
-      return
-    }
-
-    const newTodo: Todo = {
-      id,
-      title: trimmedTitle,
-      description: description.trim(),
-      isComplete: false,
-      createdAt: new Date().toISOString(),
-    }
-
-    if (saveTodos([newTodo, ...todos])) {
+      const todo = await createTodo(accountKey, trimmedTitle, description.trim())
+      setTodos((current) => [todo, ...current])
       setTitle("")
       setDescription("")
       setIsCreateOpen(false)
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Could not save your todo."))
+    } finally {
+      setIsSaving(false)
     }
   }
 
-  function toggleTodo(todoId: string) {
-    saveTodos(
-      todos.map((todo) =>
-        todo.id === todoId ? { ...todo, isComplete: !todo.isComplete } : todo,
-      ),
-    )
+  async function toggleTodo(todo: Todo) {
+    if (!accountKey) return
+
+    setBusyTodoId(todo.id)
+    setActionError("")
+    try {
+      const updatedTodo = await setTodoCompletion(accountKey, todo.id, !todo.isComplete)
+      setTodos((current) => current.map((item) => item.id === todo.id ? updatedTodo : item))
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Could not update your todo."))
+    } finally {
+      setBusyTodoId(null)
+    }
   }
 
-  function confirmDelete() {
-    if (!todoToDelete) return
+  async function confirmDelete() {
+    if (!accountKey || !todoToDelete) return
 
-    if (saveTodos(todos.filter((todo) => todo.id !== todoToDelete.id))) {
+    setIsSaving(true)
+    setActionError("")
+    try {
+      await deleteTodo(accountKey, todoToDelete.id)
+      setTodos((current) => current.filter((todo) => todo.id !== todoToDelete.id))
       setIsDeleteOpen(false)
       setTodoToDelete(null)
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Could not delete your todo."))
+    } finally {
+      setIsSaving(false)
     }
   }
 
   const completedCount = todos.filter((todo) => todo.isComplete).length
 
-  if (!accountKey) {
-    return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col items-start gap-4 p-6 md:p-10">
-        <p role="alert" className="text-sm text-destructive">
-          Sign out and sign back in to set up account-scoped todo storage.
-        </p>
-        <Button onClick={logout} variant="outline">Sign out</Button>
-      </main>
-    )
-  }
-
   return (
     <main className="mx-auto w-full max-w-3xl p-6 md:p-10">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-1 text-sm text-muted-foreground">Your browser-local workspace</p>
+          <p className="mb-1 text-sm text-muted-foreground">Your synced workspace</p>
           <h1 className="text-3xl font-semibold tracking-tight">My todos</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {todos.length} {todos.length === 1 ? "todo" : "todos"} · {completedCount} completed
@@ -149,7 +147,7 @@ export function TodoAdd() {
 
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
-            <Button disabled={Boolean(loadError)}>
+            <Button disabled={isLoading || Boolean(loadError)}>
               Create todo <Plus aria-hidden="true" />
             </Button>
           </DialogTrigger>
@@ -158,7 +156,7 @@ export function TodoAdd() {
               <DialogHeader>
                 <DialogTitle>Create a todo</DialogTitle>
                 <DialogDescription>
-                  Add a task to your account-scoped list. Todos stay in this browser and are not synced.
+                  Add a task to your account. Your todos sync across devices.
                 </DialogDescription>
               </DialogHeader>
               <FieldGroup className="my-5">
@@ -191,8 +189,8 @@ export function TodoAdd() {
                 <DialogClose asChild>
                   <Button type="button" variant="outline">Cancel</Button>
                 </DialogClose>
-                <Button type="submit" disabled={!title.trim() || Boolean(loadError)}>
-                  Create todo
+                <Button type="submit" disabled={!title.trim() || isSaving}>
+                  {isSaving ? "Creating..." : "Create todo"}
                 </Button>
               </DialogFooter>
             </form>
@@ -200,22 +198,21 @@ export function TodoAdd() {
         </Dialog>
       </header>
 
-      {actionError && <p role="alert" className="mb-4 text-sm text-destructive">{actionError}</p>}
+      {actionError && !isCreateOpen && !isDeleteOpen && (
+        <p role="alert" className="mb-4 text-sm text-destructive">{actionError}</p>
+      )}
 
-      {loadError ? (
+      {isLoading ? (
+        <p role="status" className="py-10 text-center text-sm text-muted-foreground">Loading todos...</p>
+      ) : loadError ? (
         <section className="flex flex-col items-start gap-3 rounded-xl border border-destructive/40 p-6">
           <p role="alert" className="text-sm text-destructive">{loadError}</p>
-          <p className="text-sm text-muted-foreground">
-            If saved data is damaged, clear this account&apos;s todo entry from browser storage, then retry.
-          </p>
-          <Button type="button" variant="outline" onClick={retryLoadingTodos}>Retry loading</Button>
+          <Button type="button" variant="outline" onClick={() => void loadTodos()}>Retry loading</Button>
         </section>
       ) : todos.length === 0 ? (
         <section className="rounded-xl border border-dashed p-10 text-center">
           <h2 className="font-medium">No todos yet</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Create your first todo and it will appear here.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">Create your first todo and it will appear here.</p>
         </section>
       ) : (
         <ul className="space-y-3">
@@ -224,7 +221,8 @@ export function TodoAdd() {
               <input
                 type="checkbox"
                 checked={todo.isComplete}
-                onChange={() => toggleTodo(todo.id)}
+                disabled={busyTodoId === todo.id}
+                onChange={() => void toggleTodo(todo)}
                 aria-label={`${todo.isComplete ? "Mark" : "Complete"} ${todo.title}`}
                 className="mt-1 size-4 accent-primary"
               />
@@ -233,9 +231,7 @@ export function TodoAdd() {
                   {todo.title}
                 </p>
                 {todo.description && (
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                    {todo.description}
-                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{todo.description}</p>
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">
                   Added {new Date(todo.createdAt).toLocaleDateString()}
@@ -270,7 +266,7 @@ export function TodoAdd() {
           <DialogHeader>
             <DialogTitle>Delete this todo?</DialogTitle>
             <DialogDescription>
-              “{todoToDelete?.title}” will be removed from this browser.
+              “{todoToDelete?.title}” will be removed from your account.
             </DialogDescription>
           </DialogHeader>
           {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
@@ -278,8 +274,8 @@ export function TodoAdd() {
             <DialogClose asChild>
               <Button type="button" variant="outline">Cancel</Button>
             </DialogClose>
-            <Button type="button" variant="destructive" onClick={confirmDelete}>
-              Delete todo
+            <Button type="button" variant="destructive" disabled={isSaving} onClick={() => void confirmDelete()}>
+              {isSaving ? "Deleting..." : "Delete todo"}
             </Button>
           </DialogFooter>
         </DialogContent>
