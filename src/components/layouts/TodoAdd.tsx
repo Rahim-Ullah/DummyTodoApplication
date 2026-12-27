@@ -260,27 +260,47 @@ export function TodoAdd() {
     active: activeCount,
     completed: completedCount,
   }
+  const progress = todos.length === 0 ? 0 : Math.round((completedCount / todos.length) * 100)
+  const today = new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date())
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <main className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+      <header className="mb-7 grid items-end gap-5 md:grid-cols-[minmax(0,1fr)_minmax(260px,0.38fr)]">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">My tasks</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">{today}</p>
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Your day, in focus.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
             {isLoading
-              ? "Loading tasks..."
+              ? "Gathering today’s work..."
               : loadError
                 ? "Task totals are temporarily unavailable."
-                : `${todos.length} total · ${activeCount} active · ${completedCount} completed`}
+                : activeCount === 0 && todos.length > 0
+                  ? "Everything is complete. A very good place to be."
+                  : `${activeCount} ${activeCount === 1 ? "task" : "tasks"} left to move forward.`}
           </p>
         </div>
-        <Button type="button" disabled={isLoading} onClick={openCreateDialog}>
-          <Plus aria-hidden="true" />
-          Add task
-        </Button>
+        <div className="rounded-lg border border-border/80 bg-card/80 p-4 shadow-[0_12px_35px_oklch(0.2_0.02_250/0.06)] backdrop-blur">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Daily progress</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{progress}%</p>
+            </div>
+            <Button type="button" className="h-10 px-4" disabled={isLoading} onClick={openCreateDialog}>
+              <Plus aria-hidden="true" />
+              New task
+            </Button>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-label={`${progress}% of tasks completed`}>
+            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
       </header>
 
-      <section className="mt-6 overflow-hidden rounded-xl border bg-card">
+      <section className="overflow-hidden rounded-lg border border-border/80 bg-card shadow-[0_18px_50px_oklch(0.2_0.02_250/0.07)]">
         <div className="border-b p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -321,11 +341,17 @@ export function TodoAdd() {
                       type="button"
                       aria-pressed={filter === option.value}
                       onClick={() => setFilter(option.value)}
+                      onPointerMove={(event) => {
+                        if (event.pointerType !== "mouse") return
+                        const rect = event.currentTarget.getBoundingClientRect()
+                        event.currentTarget.style.setProperty("--liquid-x", `${event.clientX - rect.left}px`)
+                        event.currentTarget.style.setProperty("--liquid-y", `${event.clientY - rect.top}px`)
+                      }}
                       className={cn(
-                        "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "liquid-control relative isolate inline-flex min-h-10 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border px-3 py-2 text-sm font-medium transition-[color,background-color,border-color,box-shadow,transform,border-radius] duration-500 ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-1 hover:scale-[1.025] active:scale-[0.91] active:rounded-[1.1rem] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         filter === option.value
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-background text-foreground hover:bg-muted",
+                          ? "liquid-selected border-primary bg-primary text-primary-foreground shadow-[0_10px_28px_oklch(0.58_0.19_255/0.22)]"
+                          : "border-border bg-background text-foreground shadow-sm hover:border-primary/30 hover:bg-primary/[0.055]",
                       )}
                     >
                       {option.label}
@@ -366,10 +392,16 @@ export function TodoAdd() {
                           type="button"
                           aria-pressed={sortBy === option.value}
                           onClick={() => setSortBy(option.value)}
+                          onPointerMove={(event) => {
+                            if (event.pointerType !== "mouse") return
+                            const rect = event.currentTarget.getBoundingClientRect()
+                            event.currentTarget.style.setProperty("--liquid-x", `${event.clientX - rect.left}px`)
+                            event.currentTarget.style.setProperty("--liquid-y", `${event.clientY - rect.top}px`)
+                          }}
                           className={cn(
-                            "min-h-8 flex-1 cursor-pointer rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "liquid-control relative isolate min-h-8 flex-1 cursor-pointer rounded-md px-2 text-xs font-medium transition-[color,background-color,box-shadow,transform,border-radius] duration-500 ease-[cubic-bezier(.16,1,.3,1)] hover:scale-[1.03] active:scale-[0.91] active:rounded-xl motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             sortBy === option.value
-                              ? "bg-secondary text-secondary-foreground"
+                              ? "liquid-selected bg-primary text-primary-foreground shadow-[0_8px_22px_oklch(0.58_0.19_255/0.18)]"
                               : "text-muted-foreground hover:text-foreground",
                           )}
                         >
@@ -459,7 +491,7 @@ export function TodoAdd() {
                 return (
                   <li
                     key={todo.id}
-                    className="group -mx-4 flex items-start gap-3 px-4 py-4 transition-colors hover:bg-muted/30 sm:-mx-5 sm:gap-4 sm:px-5"
+                    className="task-row group -mx-4 flex items-start gap-3 border-l-2 border-l-transparent px-4 py-5 transition-colors hover:border-l-primary hover:bg-primary/[0.025] sm:-mx-5 sm:gap-4 sm:px-5"
                   >
                     <div className="pt-0.5">
                       <input
@@ -468,7 +500,7 @@ export function TodoAdd() {
                         disabled={isBusy}
                         onChange={() => void toggleTodo(todo)}
                         aria-label={`${todo.isComplete ? "Mark as active" : "Complete"}: ${todo.title}`}
-                        className="size-5 cursor-pointer rounded accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait"
+                        className="size-5 cursor-pointer rounded accent-primary transition-transform duration-200 ease-out active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait"
                       />
                     </div>
                     <div className="min-w-0 flex-1">

@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 import { cn } from "../../lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button liquid-control relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform,border-radius] duration-500 ease-[cubic-bezier(.16,1,.3,1)] outline-none select-none hover:-translate-y-1 hover:scale-[1.015] hover:shadow-[0_14px_30px_oklch(0.58_0.19_255/0.14)] active:scale-[0.91] active:translate-y-0.5 active:rounded-[1.1rem] motion-reduce:transform-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -53,13 +53,24 @@ function Button({
   }) {
   const Comp = asChild ? Slot.Root : "button"
 
+  function handlePointerMove(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType !== "mouse") return
+    const rect = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty("--liquid-x", `${event.clientX - rect.left}px`)
+    event.currentTarget.style.setProperty("--liquid-y", `${event.clientY - rect.top}px`)
+  }
+
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
       {...props}
+      className={cn(buttonVariants({ variant, size, className }))}
+      onPointerMove={(event) => {
+        handlePointerMove(event)
+        props.onPointerMove?.(event as React.PointerEvent<HTMLButtonElement>)
+      }}
     />
   )
 }
