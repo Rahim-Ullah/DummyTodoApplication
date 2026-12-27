@@ -96,6 +96,12 @@ export function AuthProvider({ children }: Props) {
       })
       if (error) throw error
 
+      if (result.user?.identities?.length === 0) {
+        return {
+          message: "An account with this email already exists. Sign in with your password instead.",
+        }
+      }
+
       return {
         message: result.session
           ? "Account created. You can now sign in."
