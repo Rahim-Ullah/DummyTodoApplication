@@ -77,6 +77,12 @@ Supabase user. The row-level security policies in `supabase/schema.sql` enforce
 ownership for every read and mutation, including when requests are made outside
 the TodoForge UI.
 
+Signing out revokes refresh tokens for all sessions. Supabase access tokens on
+other devices can remain valid until their JWT expiry; the default expiry is
+one hour. To shorten that window, adjust **Auth → Sessions → JWT expiry** in
+the Supabase dashboard. Supabase recommends keeping the expiry at five minutes
+or longer; shorter expiry means more frequent token refreshes.
+
 Existing accounts from the previous authentication provider must be created
 again in Supabase Auth. Previously saved browser-local todos are not
 automatically migrated; they remain in that browser's local storage.

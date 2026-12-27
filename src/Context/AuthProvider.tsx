@@ -26,6 +26,7 @@ export function AuthProvider({ children }: Props) {
   )
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(hasSupabaseConfig)
+  const [initialized, setInitialized] = useState(!hasSupabaseConfig)
   const [initializationError, setInitializationError] = useState(
     hasSupabaseConfig ? "" : "Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to connect TodoForge.",
   )
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: Props) {
         if (!active) return
         setUser(toAuthUser(session?.user ?? null))
         setInitializationError("")
+        setInitialized(true)
         setLoading(false)
       })
 
@@ -57,7 +59,10 @@ export function AuthProvider({ children }: Props) {
           }
         })
         .finally(() => {
-          if (active) setLoading(false)
+          if (active) {
+            setInitialized(true)
+            setLoading(false)
+          }
         })
 
       return () => {
@@ -68,6 +73,7 @@ export function AuthProvider({ children }: Props) {
       queueMicrotask(() => {
         if (active) {
           setInitializationError(error instanceof Error ? error.message : "Could not connect to Supabase.")
+          setInitialized(true)
           setLoading(false)
         }
       })
@@ -115,7 +121,7 @@ export function AuthProvider({ children }: Props) {
   }, [])
 
   const logout = useCallback(async () => {
-    const { error } = await getSupabaseClient().auth.signOut()
+    const { error } = await getSupabaseClient().auth.signOut({ scope: "global" })
     if (error) throw error
   }, [])
 
@@ -125,13 +131,14 @@ export function AuthProvider({ children }: Props) {
       user,
       accountKey,
       loading,
+      initialized,
       initializationError,
       isAuth: Boolean(user),
       register,
       login,
       logout,
     }),
-    [user, accountKey, loading, initializationError, register, login, logout],
+    [user, accountKey, loading, initialized, initializationError, register, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

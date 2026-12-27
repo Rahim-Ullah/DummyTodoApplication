@@ -9,7 +9,7 @@ contract.
 
 ## Current status
 
-**Active stage: 4 - Dashboard CRUD vertical slice (Supabase).**
+**Active stage: 5 - State reliability and UX.**
 
 - Stage 0 documentation and environment configuration are in place. npm is the
   documented package workflow.
@@ -21,11 +21,16 @@ contract.
 - Stage 3 has a typed todo API service that maps the database contract to the
   UI model.
 - Stage 4 implements remote list, create, complete/uncomplete, and confirmed
-  delete with visible loading and error states.
+  delete with visible loading and error states. The user verified live CRUD,
+  delete cancellation, persistence, and account isolation.
+- Stage 5 adds server-confirmed editing, active/completed filters, search,
+  sorting, progress summaries, and clearer loading, empty, success, and error
+  states. Account-scoped dashboard state resets when the signed-in account
+  changes.
 
-**Next:** configure Supabase, run `supabase/schema.sql`, then complete the
-authentication and remote CRUD smoke tests below. Stage 4 is not verified
-against a live project until those steps pass.
+**Next:** verify the Stage 5 flows on the deployed app, including edit,
+filter/search/sort combinations, account switching, and recoverable failures.
+Stage 5 remains in progress until those checks pass.
 
 ### Authentication smoke test
 
@@ -128,11 +133,14 @@ misrepresent data.
 
 ### 5. State reliability and UX
 
-- Choose a single server-state strategy and define mutation/cache behavior.
-- Add edit, active/completed filters, and useful sorting only when the data
-  contract supports them.
+- Keep Supabase as the source of truth; update the displayed list only after
+  successful server responses rather than relying on optimistic writes.
+- Support editing titles and descriptions, active/completed filters, text
+  search, and sorting by creation date or title.
+- Keep counts, progress, empty states, and mutation feedback synchronized with
+  the visible list.
 - Prevent data leaking between accounts and clear user-scoped state on logout.
-- Add rollback or recovery behavior before enabling optimistic updates.
+- Keep recoverable errors visible and allow retrying failed loads.
 
 **Exit:** Mutations, filters, reloads, and account changes remain consistent.
 

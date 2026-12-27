@@ -58,6 +58,25 @@ export async function setTodoCompletion(
   return toTodo(data)
 }
 
+export async function updateTodo(
+  userId: string,
+  todoId: string,
+  title: string,
+  description: string,
+): Promise<Todo> {
+  const { data, error } = await getSupabaseClient()
+    .from("todos")
+    .update({ title, description })
+    .eq("user_id", userId)
+    .eq("id", todoId)
+    .select(TODO_COLUMNS)
+    .single()
+
+  if (error) throw new Error(error.message)
+  if (!data) throw new Error("The server did not return the updated todo.")
+  return toTodo(data)
+}
+
 export async function deleteTodo(userId: string, todoId: string): Promise<void> {
   const { error } = await getSupabaseClient()
     .from("todos")

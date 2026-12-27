@@ -8,8 +8,8 @@ type Props = {
 }
 
 export default function ProtectedRoute({ children }: Props) {
-  const { isAuth, loading, initializationError } = useAuth()
-  if (loading) {
+  const { isAuth, initialized, initializationError } = useAuth()
+  if (!initialized) {
     return <main className="p-8 text-center" role="status">Restoring your session...</main>
   }
   if (initializationError) {

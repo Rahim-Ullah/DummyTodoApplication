@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage"
 import Dashboard  from "./pages/Dashboard"
 import NotFound from "./pages/NotFound"
 import ProtectedRoute from "./routes/ProtectedRoute"
+import GuestRoute from "./routes/GuestRoute"
 import { AuthProvider } from "./Context/AuthProvider"
 
 
@@ -18,9 +19,9 @@ const App = () => {
       <AuthProvider>
         <Routes>
         
-        <Route path="/signup" element={<SignupPage />}/>
-        <Route path="/login" element={<LoginPage />}/>
-        <Route path="/" element={<HomePage/>}/>
+        <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>}/>
+        <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>}/>
+        <Route path="/" element={<HomePage />}/>
         <Route path="/dashboard" element=
             {<ProtectedRoute>
                 <Dashboard/>

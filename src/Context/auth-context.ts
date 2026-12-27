@@ -11,6 +11,7 @@ export type AuthContextValue = {
   user: AuthUser | null
   accountKey: string | null
   loading: boolean
+  initialized: boolean
   initializationError: string
   isAuth: boolean
   register: (data: RegisterPayLoad) => Promise<AuthResult>
