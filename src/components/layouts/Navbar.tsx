@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { GalleryVerticalEnd, LoaderCircle, LogOut } from "lucide-react"
+import { Check, LoaderCircle, LogOut } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useAuth } from "../../hooks/useAuth"
 import { Button } from "../ui/button"
@@ -38,10 +38,12 @@ const Navbar = () => {
 
   return (
     <>
-      <header className="flex min-h-16 w-full items-center justify-between gap-3 border-b bg-background px-4 sm:px-6">
-        <Link to="/" className="flex shrink-0 items-center gap-2 font-semibold">
-          <GalleryVerticalEnd aria-hidden="true" className="size-5" />
-          <span>TodoForge</span>
+      <header className="sticky top-0 z-40 flex min-h-16 w-full items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+        <Link to="/" className="flex shrink-0 items-center gap-3 font-semibold">
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-[0_8px_24px_oklch(0.58_0.19_255/0.22)]">
+            <Check aria-hidden="true" className="size-5 stroke-[2.5]" />
+          </span>
+          <span className="text-[15px] tracking-tight">TodoForge</span>
         </Link>
         <div className="flex min-w-0 items-center gap-2">
           {userLabel && (

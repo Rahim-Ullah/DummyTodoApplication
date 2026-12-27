@@ -7,7 +7,7 @@ const Dashboard = () => {
   const { accountKey } = useAuth()
 
   return (
-    <div className="min-h-svh bg-muted">
+    <div className="min-h-svh">
       <Navbar />
       <TodoAdd key={accountKey ?? "no-account"} />
     </div>

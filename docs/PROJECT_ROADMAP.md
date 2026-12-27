@@ -9,7 +9,11 @@ contract.
 
 ## Current status
 
-**Active stage: 5 - State reliability and UX.**
+**Active stage: 6 - Accessibility and responsive polish.**
+
+The local Stage 5 implementation is complete, including server-confirmed CRUD, editing,
+filters, search, sorting, progress summaries, account-scoped state, and a redesigned
+dashboard workspace. Stage 6 is now in progress.
 
 - Stage 0 documentation and environment configuration are in place. npm is the
   documented package workflow.
@@ -28,9 +32,11 @@ contract.
   states. Account-scoped dashboard state resets when the signed-in account
   changes.
 
-**Next:** verify the Stage 5 flows on the deployed app, including edit,
-filter/search/sort combinations, account switching, and recoverable failures.
-Stage 5 remains in progress until those checks pass.
+**Next:** verify the redesigned dashboard and Stage 5 flows on the deployed app,
+including edit, filter/search/sort combinations, account switching, recoverable
+failures, keyboard operation, visible focus, dialogs, and mobile responsiveness.
+Stage 5 is locally complete; its deployed acceptance check and the Stage 6 polish
+check remain outstanding.
 
 ### Authentication smoke test
 

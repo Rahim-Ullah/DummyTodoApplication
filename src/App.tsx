@@ -9,6 +9,7 @@ import NotFound from "./pages/NotFound"
 import ProtectedRoute from "./routes/ProtectedRoute"
 import GuestRoute from "./routes/GuestRoute"
 import { AuthProvider } from "./Context/AuthProvider"
+import { CursorAtmosphere } from "./components/layouts/CursorAtmosphere"
 
 
 
@@ -16,6 +17,7 @@ const App = () => {
   return (
     <>
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+      <CursorAtmosphere />
       <AuthProvider>
         <Routes>
         
